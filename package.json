@@ -1,0 +1,26 @@
+{
+  "name": "ai-resume-analyser",
+  "version": "1.0.0",
+  "description": "AI-Powered Resume Analyser & Career Coach Application",
+  "main": "server/index.js",
+  "scripts": {
+    "setup": "npm install && cd server && npm install && cd ../frontend && npm install",
+    "start": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd server && npm start",
+    "client": "cd frontend && npm run dev"
+  },
+  "keywords": [
+    "resume",
+    "ats",
+    "ai",
+    "openai",
+    "gemini",
+    "career-coach",
+    "job-matcher"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
