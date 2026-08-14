@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Target, CheckCircle2, XCircle, Sparkles, ArrowRight, RefreshCw, AlertCircle } from 'lucide-react';
+import { Target, CheckCircle2, XCircle, Sparkles, AlertCircle } from 'lucide-react';
 import { matchJobDescription } from '../services/api';
 import { SAMPLE_JOB_DESCRIPTIONS } from '../../../server/data/sampleResumes.js';
 
@@ -40,7 +40,7 @@ export default function JobMatcher({ parsedResume, apiKey }) {
           Compare Resume with <span className="gradient-text-cyan">Target Job Description</span>
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '1rem', maxWidth: '600px', margin: '0.5rem auto 0' }}>
-          Identify missing keywords, required qualifications gap, and generate custom tailored bullet points.
+          Identify missing keywords, required qualifications gap, and generate tailored bullet points.
         </p>
       </div>
 
@@ -69,7 +69,7 @@ export default function JobMatcher({ parsedResume, apiKey }) {
         </div>
 
         {error && (
-          <div style={{ background: 'rgba(244, 63, 94, 0.12)', border: '1px solid rgba(244, 63, 94, 0.3)', padding: '1rem', borderRadius: '14px', color: '#fda4af', marginBottom: '1rem', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+          <div className="error-banner">
             <AlertCircle size={18} />
             <span>{error}</span>
           </div>
@@ -77,21 +77,10 @@ export default function JobMatcher({ parsedResume, apiKey }) {
 
         <textarea
           rows={8}
+          className="textarea-input"
           placeholder="Paste requirements, responsibilities, and skill stack from LinkedIn, Indeed, or company careers page..."
           value={jobDescription}
           onChange={(e) => setJobDescription(e.target.value)}
-          style={{
-            width: '100%',
-            padding: '1.2rem',
-            borderRadius: '16px',
-            border: '1px solid var(--border-color)',
-            background: 'rgba(0, 0, 0, 0.3)',
-            color: 'var(--text-main)',
-            fontSize: '0.95rem',
-            outline: 'none',
-            resize: 'vertical',
-            marginBottom: '1.5rem'
-          }}
         />
 
         <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
@@ -169,7 +158,7 @@ export default function JobMatcher({ parsedResume, apiKey }) {
               <Sparkles size={20} color="#818cf8" /> AI-Generated Tailored Bullet Suggestions for this Job
             </h4>
             <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginBottom: '1.5rem' }}>
-              Insert these custom bullets into your experience section to dramatically boost keyword matching for this specific posting:
+              Insert these custom bullets into your experience section to boost keyword matching for this specific posting:
             </p>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
@@ -187,3 +176,4 @@ export default function JobMatcher({ parsedResume, apiKey }) {
     </div>
   );
 }
+

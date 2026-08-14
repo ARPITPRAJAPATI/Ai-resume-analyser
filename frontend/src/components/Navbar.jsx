@@ -1,9 +1,9 @@
 import React from 'react';
-import { Sparkles, Key, FileText, Bot, Target, Settings, CheckCircle2, Zap } from 'lucide-react';
+import { Sparkles, Key, FileText, Bot, Target, CheckCircle2, Zap } from 'lucide-react';
 
 export default function Navbar({ activeTab, setActiveTab, apiKey, onOpenSettings, currentResumeName, onResetResume }) {
   return (
-    <header style={{ borderBottom: '1px solid var(--border-color)', backdropFilter: 'blur(20px)', sticky: 'top', top: 0, zIndex: 100 }} className="glass-card">
+    <header className="glass-card" style={{ borderBottom: '1px solid var(--border-color)', backdropFilter: 'blur(20px)', position: 'sticky', top: 0, zIndex: 100, borderRadius: 0 }}>
       <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '1rem 1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         
         {/* Brand Logo */}
@@ -23,9 +23,8 @@ export default function Navbar({ activeTab, setActiveTab, apiKey, onOpenSettings
           <div>
             <div style={{ fontSize: '1.25rem', fontWeight: '800', letterSpacing: '-0.02em', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <span>Career<span className="gradient-text">AI</span></span>
-              <span className="badge badge-indigo" style={{ fontSize: '0.7rem' }}>PRO</span>
             </div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>AI Resume Analyser & Assistant</div>
+            <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>Resume Analyser & Assistant</div>
           </div>
         </div>
 
@@ -78,3 +77,4 @@ export default function Navbar({ activeTab, setActiveTab, apiKey, onOpenSettings
     </header>
   );
 }
+

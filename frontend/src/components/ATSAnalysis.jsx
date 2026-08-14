@@ -1,9 +1,17 @@
 import React, { useState, useEffect } from 'react';
-import { Zap, AlertTriangle, CheckCircle2, Award, Download, ArrowRight, RefreshCw, BarChart2, ShieldAlert } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, Award, Download, ArrowRight, RefreshCw, ShieldAlert } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Cell } from 'recharts';
 import { analyzeATS } from '../services/api';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+
+const DEFAULT_OVERALL_SCORE = 80;
+
+function getScoreColor(score) {
+  if (score >= 80) return '#10b981';
+  if (score >= 65) return '#f59e0b';
+  return '#f43f5e';
+}
 
 export default function ATSAnalysis({ parsedResume, apiKey, onNavigateTab }) {
   const [analysis, setAnalysis] = useState(null);
@@ -47,7 +55,7 @@ export default function ATSAnalysis({ parsedResume, apiKey, onNavigateTab }) {
     return (
       <div style={{ textAlign: 'center', padding: '5rem 1rem' }}>
         <RefreshCw size={48} className="pulse-glow" color="#818cf8" style={{ animation: 'spin 2s linear infinite', margin: '0 auto 1.5rem' }} />
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Running Deep ATS Audit...</h2>
+        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, marginBottom: '0.5rem' }}>Running ATS Audit...</h2>
         <p style={{ color: 'var(--text-muted)' }}>Evaluating keyword density, formatting compliance, and impact metrics</p>
       </div>
     );
@@ -75,13 +83,7 @@ export default function ATSAnalysis({ parsedResume, apiKey, onNavigateTab }) {
     { name: 'Length', score: analysis.lengthScore, fill: '#a855f7' }
   ];
 
-  const getScoreColor = (score) => {
-    if (score >= 80) return '#10b981';
-    if (score >= 65) return '#f59e0b';
-    return '#f43f5e';
-  };
-
-  const safeScore = analysis.overallScore ?? 80;
+  const safeScore = analysis.overallScore ?? DEFAULT_OVERALL_SCORE;
 
   return (
     <div style={{ maxWidth: '1180px', margin: '2rem auto', padding: '0 1rem' }} id="ats-report-content">
@@ -188,7 +190,7 @@ export default function ATSAnalysis({ parsedResume, apiKey, onNavigateTab }) {
               ))}
             </ul>
           ) : (
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No critical formatting errors detected!</p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>No critical formatting errors detected.</p>
           )}
         </div>
 
@@ -252,3 +254,4 @@ export default function ATSAnalysis({ parsedResume, apiKey, onNavigateTab }) {
     </div>
   );
 }
+

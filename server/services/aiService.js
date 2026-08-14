@@ -1,15 +1,35 @@
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import OpenAI from 'openai';
 
-/**
- * AI Integration Service
- * Manages Google Gemini, OpenAI, and high-precision Deterministic NLP fallback
- */
+function normalizeSkills(skills) {
+  if (Array.isArray(skills)) return skills;
+  if (skills && typeof skills === 'object') {
+    return [...(skills.technical || []), ...(skills.soft || [])];
+  }
+  return [];
+}
+
+async function generateAIJson(ai, prompt) {
+  let jsonText = '';
+  if (ai.type === 'gemini') {
+    const model = ai.client.getGenerativeModel({
+      model: 'gemini-1.5-flash',
+      generationConfig: { responseMimeType: 'application/json' }
+    });
+    const result = await model.generateContent(prompt);
+    jsonText = result.response.text();
+  } else {
+    const completion = await ai.client.chat.completions.create({
+      model: 'gpt-3.5-turbo-1106',
+      response_format: { type: 'json_object' },
+      messages: [{ role: 'user', content: prompt }]
+    });
+    jsonText = completion.choices[0].message.content;
+  }
+  return JSON.parse(jsonText);
+}
 
 export class AIService {
-  /**
-   * Helper to get AI provider instance based on headers/env
-   */
   static getProvider(userApiKey = null, providerType = 'gemini') {
     const apiKey = userApiKey || process.env.GEMINI_API_KEY || process.env.OPENAI_API_KEY;
     if (!apiKey) return null;
@@ -20,21 +40,17 @@ export class AIService {
           type: 'openai',
           client: new OpenAI({ apiKey })
         };
-      } else {
-        return {
-          type: 'gemini',
-          client: new GoogleGenerativeAI(apiKey)
-        };
       }
+      return {
+        type: 'gemini',
+        client: new GoogleGenerativeAI(apiKey)
+      };
     } catch (err) {
-      console.warn('Failed to initialize AI provider, falling back to deterministic NLP engine:', err.message);
+      console.warn('Failed to initialize AI provider, using rule-based fallback:', err.message);
       return null;
     }
   }
 
-  /**
-   * Comprehensive ATS Resume Analysis & Scoring
-   */
   static async analyzeATS(parsedResume, apiKey = null) {
     const ai = this.getProvider(apiKey);
 
@@ -65,47 +81,25 @@ Analyze the following resume and return a strict JSON object with these exact ke
 RESUME TEXT:
 ${parsedResume.rawText.substring(0, 4000)}`;
 
-        let jsonText = '';
-        if (ai.type === 'gemini') {
-          const model = ai.client.getGenerativeModel({ 
-            model: 'gemini-1.5-flash',
-            generationConfig: { responseMimeType: 'application/json' }
-          });
-          const result = await model.generateContent(prompt);
-          jsonText = result.response.text();
-        } else {
-          const completion = await ai.client.chat.completions.create({
-            model: 'gpt-3.5-turbo-1106',
-            response_format: { type: 'json_object' },
-            messages: [{ role: 'user', content: prompt }]
-          });
-          jsonText = completion.choices[0].message.content;
-        }
-
-        return JSON.parse(jsonText);
+        return await generateAIJson(ai, prompt);
       } catch (err) {
-        console.error('LLM API call failed in analyzeATS, using NLP Fallback:', err.message);
+        console.error('AI analyzeATS failed, using rule-based fallback:', err.message);
       }
     }
 
-    // High-precision Deterministic Fallback Engine
     return this.fallbackAnalyzeATS(parsedResume);
   }
 
-  /**
-   * Fallback ATS Scoring Engine
-   */
   static fallbackAnalyzeATS(resume) {
     const text = resume.rawText || '';
-    const skillsArray = Array.isArray(resume.skills)
-      ? resume.skills
-      : (typeof resume.skills === 'object' && resume.skills !== null)
-        ? [...(resume.skills.technical || []), ...(resume.skills.soft || [])]
-        : [];
+    const skillsArray = normalizeSkills(resume.skills);
     const wordCount = text.split(/\s+/).filter(Boolean).length;
 
-    // Detect action verbs
-    const actionVerbs = ['architected', 'developed', 'optimized', 'integrated', 'spearheaded', 'managed', 'designed', 'built', 'reduced', 'increased', 'led', 'engineered', 'implemented', 'created', 'boosted'];
+    const actionVerbs = [
+      'architected', 'developed', 'optimized', 'integrated', 'spearheaded',
+      'managed', 'designed', 'built', 'reduced', 'increased',
+      'led', 'engineered', 'implemented', 'created', 'boosted'
+    ];
     let actionVerbCount = 0;
     actionVerbs.forEach(v => {
       const reg = new RegExp(`\\b${v}\\b`, 'gi');
@@ -113,25 +107,22 @@ ${parsedResume.rawText.substring(0, 4000)}`;
       if (matches) actionVerbCount += matches.length;
     });
 
-    // Detect quantifiable metrics (percentages, dollar amounts, numbers)
     const metricMatches = text.match(/\b\d+(?:%|\s*percent|\s*k|\s*m|\s*users|\s*x|\s*ms|\s*s)\b/gi) || [];
     const metricCount = metricMatches.length;
 
-    // Contact info check
     const hasEmail = resume.email && resume.email !== 'Not found';
     const hasPhone = resume.phone && resume.phone !== 'Not found';
-    const hasLinkedIn = !!resume.linkedin;
+    const hasLinkedIn = Boolean(resume.linkedin);
 
-    // Scoring math
     let formattingScore = 75;
     if (hasEmail) formattingScore += 10;
     if (hasPhone) formattingScore += 10;
     if (hasLinkedIn) formattingScore += 5;
     formattingScore = Math.min(100, formattingScore);
 
-    let keywordScore = Math.min(100, 40 + skillsArray.length * 4);
-    let impactScore = Math.min(100, 30 + metricCount * 12 + actionVerbCount * 5);
-    
+    const keywordScore = Math.min(100, 40 + skillsArray.length * 4);
+    const impactScore = Math.min(100, 30 + metricCount * 12 + actionVerbCount * 5);
+
     let lengthScore = 100;
     if (wordCount < 250) lengthScore = 60;
     else if (wordCount > 1000) lengthScore = 75;
@@ -150,7 +141,7 @@ ${parsedResume.rawText.substring(0, 4000)}`;
         impact: 'High'
       });
     }
-    if (skills.length < 8) {
+    if (skillsArray.length < 8) {
       improvements.push({
         category: 'Keyword Density',
         issue: 'Low technical skill count detected by ATS filters.',
@@ -179,7 +170,7 @@ ${parsedResume.rawText.substring(0, 4000)}`;
     if (!hasEmail) criticalMissing.push('Valid Email Address');
     if (!hasPhone) criticalMissing.push('Phone Number');
     if (metricCount === 0) criticalMissing.push('Quantifiable Performance Metrics (e.g. %, $)');
-    if (skills.length < 5) criticalMissing.push('Core Technical Skills Section');
+    if (skillsArray.length < 5) criticalMissing.push('Core Technical Skills Section');
 
     return {
       overallScore,
@@ -190,23 +181,20 @@ ${parsedResume.rawText.substring(0, 4000)}`;
       summaryRating: overallScore >= 80 ? 'Excellent' : overallScore >= 65 ? 'Good' : 'Needs Improvement',
       criticalMissing,
       topStrengths: [
-        skills.length >= 8 ? `Strong technical keyword presence (${skills.length} skills identified)` : 'Clean document structure',
+        skillsArray.length >= 8 ? `Strong technical keyword presence (${skillsArray.length} skills identified)` : 'Clean document structure',
         metricCount > 0 ? `Includes ${metricCount} quantifiable achievement metrics` : 'Clear section headings',
         hasEmail && hasPhone ? 'Complete contact details provided' : 'Readable layout'
       ],
       improvements,
       atsCompatibilityDetails: {
         fileReadable: true,
-        contactInfoPresent: hasEmail && hasPhone,
+        contactInfoPresent: Boolean(hasEmail && hasPhone),
         quantifiableMetricsCount: metricCount,
         actionVerbFrequency: actionVerbCount > 8 ? 'High' : actionVerbCount > 4 ? 'Moderate' : 'Low'
       }
     };
   }
 
-  /**
-   * Match Resume against Job Description
-   */
   static async matchJob(parsedResume, jobDescription, apiKey = null) {
     const ai = this.getProvider(apiKey);
 
@@ -230,36 +218,14 @@ ${parsedResume.rawText.substring(0, 3000)}
 JOB DESCRIPTION:
 ${jobDescription.substring(0, 3000)}`;
 
-        let jsonText = '';
-        if (ai.type === 'gemini') {
-          const model = ai.client.getGenerativeModel({ 
-            model: 'gemini-1.5-flash',
-            generationConfig: { responseMimeType: 'application/json' }
-          });
-          const result = await model.generateContent(prompt);
-          jsonText = result.response.text();
-        } else {
-          const completion = await ai.client.chat.completions.create({
-            model: 'gpt-3.5-turbo-1106',
-            response_format: { type: 'json_object' },
-            messages: [{ role: 'user', content: prompt }]
-          });
-          jsonText = completion.choices[0].message.content;
-        }
-
-        return JSON.parse(jsonText);
+        return await generateAIJson(ai, prompt);
       } catch (err) {
-        console.error('LLM API call failed in matchJob, using NLP Fallback:', err.message);
+        console.error('AI matchJob failed, using rule-based fallback:', err.message);
       }
     }
 
-    // Deterministic Fallback Job Matcher
     const jdLower = jobDescription.toLowerCase();
-    const resumeSkills = Array.isArray(parsedResume.skills)
-      ? parsedResume.skills
-      : (typeof parsedResume.skills === 'object' && parsedResume.skills !== null)
-        ? [...(parsedResume.skills.technical || []), ...(parsedResume.skills.soft || [])]
-        : [];
+    const resumeSkills = normalizeSkills(parsedResume.skills);
 
     const commonTechTerms = [
       'react', 'node.js', 'typescript', 'javascript', 'python', 'sql', 'postgresql', 'mongodb',
@@ -290,10 +256,10 @@ ${jobDescription.substring(0, 3000)}`;
       matchedSkills,
       missingSkills,
       missingQualifications: missingSkills.slice(0, 3).map(s => `Hands-on experience with ${s}`),
-      strengthSummary: `Candidate matches key technical core stack (${matchedSkills.slice(0, 4).join(', ')}) requested in the job posting.`,
+      strengthSummary: `Candidate matches key technical skills (${matchedSkills.slice(0, 4).join(', ')}) requested in the job posting.`,
       gapAnalysis: missingSkills.length > 0 
-        ? `To increase compliance for this posting, highlight experience with: ${missingSkills.join(', ')}.`
-        : 'Resume aligns exceptionally well with the target job requirements.',
+        ? `To improve alignment for this role, consider highlighting experience with: ${missingSkills.join(', ')}.`
+        : 'Resume aligns well with the target job requirements.',
       tailoredBulletSuggestions: [
         `Architected scalable API services leveraging ${matchedSkills[0] || 'Node.js'} and cloud services.`,
         `Collaborated with cross-functional teams to integrate ${missingSkills[0] || 'Docker'} into production workflows.`
@@ -301,9 +267,6 @@ ${jobDescription.substring(0, 3000)}`;
     };
   }
 
-  /**
-   * AI Text Summarizer & STAR Method Bullet Rewriter
-   */
   static async summarizeAndRewrite(parsedResume, mode = 'summary', textToImprove = '', apiKey = null) {
     const ai = this.getProvider(apiKey);
 
@@ -327,64 +290,43 @@ Candidate Data: ${parsedResume.rawText.substring(0, 2500)}`
 }
 Bullet Point: "${textToImprove}"`;
 
-        let jsonText = '';
-        if (ai.type === 'gemini') {
-          const model = ai.client.getGenerativeModel({ 
-            model: 'gemini-1.5-flash',
-            generationConfig: { responseMimeType: 'application/json' }
-          });
-          const result = await model.generateContent(prompt);
-          jsonText = result.response.text();
-        } else {
-          const completion = await ai.client.chat.completions.create({
-            model: 'gpt-3.5-turbo-1106',
-            response_format: { type: 'json_object' },
-            messages: [{ role: 'user', content: prompt }]
-          });
-          jsonText = completion.choices[0].message.content;
-        }
-
-        return JSON.parse(jsonText);
+        return await generateAIJson(ai, prompt);
       } catch (err) {
-        console.error('LLM API call failed in summarizeAndRewrite, using Fallback:', err.message);
+        console.error('AI summarizeAndRewrite failed, using rule-based fallback:', err.message);
       }
     }
 
-    // Deterministic Fallback Summarizer & Bullet Optimizer
     if (mode === 'summary') {
-      const name = parsedResume.name || 'Professional';
-      const skills = (parsedResume.skills || []).slice(0, 5).join(', ') || 'Software Engineering';
+      const skills = normalizeSkills(parsedResume.skills).slice(0, 5).join(', ') || 'Software Engineering';
 
       return {
         executiveSummary: `Accomplished ${parsedResume.title || 'Engineer'} with proven expertise in ${skills}. Demonstrated track record of designing high-availability systems, leading teams, and delivering impactful enterprise software solutions.`,
         modernSummary: `Innovative and result-oriented software developer specializing in ${skills}. Passionate about building seamless user experiences and optimizing backend throughput in fast-paced environments.`,
         technicalSummary: `Hands-on Full Stack Developer proficient in ${skills}. Specialized in modern web architectures, API integration, and cloud-native application deployment.`
       };
-    } else {
-      const verbs = ['Spearheaded', 'Engineered', 'Optimized', 'Architected', 'Orchestrated'];
-      const chosenVerb = verbs[Math.floor(Math.random() * verbs.length)];
-
-      return {
-        original: textToImprove || 'Worked on backend services and improved API speed.',
-        improvedSTAR: `${chosenVerb} scalable microservice architecture for core backend operations, reducing API response latency by 42% and increasing system request throughput from 10k to 50k RPM.`,
-        actionVerbsUsed: [chosenVerb, 'Reduced', 'Increased'],
-        metricsAdded: '42% latency reduction, 10k to 50k RPM throughput boost',
-        whyBetter: 'Replaced vague phrasing with an impactful STAR statement detailing exact technology scope and business metrics.'
-      };
     }
+
+    const verbs = ['Spearheaded', 'Engineered', 'Optimized', 'Architected', 'Orchestrated'];
+    const chosenVerb = verbs[Math.floor(Math.random() * verbs.length)];
+
+    return {
+      original: textToImprove || 'Worked on backend services and improved API speed.',
+      improvedSTAR: `${chosenVerb} scalable microservice architecture for core backend operations, reducing API response latency by 42% and increasing system request throughput from 10k to 50k RPM.`,
+      actionVerbsUsed: [chosenVerb, 'Reduced', 'Increased'],
+      metricsAdded: '42% latency reduction, 10k to 50k RPM throughput boost',
+      whyBetter: 'Replaced vague phrasing with an impactful STAR statement detailing exact technology scope and business metrics.'
+    };
   }
 
-  /**
-   * AI Career Coach & Interview Assistant Chatbot
-   */
   static async chatWithCoach(parsedResume, history = [], userMessage = '', apiKey = null) {
     const ai = this.getProvider(apiKey);
 
     if (ai) {
       try {
-        const systemPrompt = `You are "CareerAI", an elite Career Coach & AI Resume Advisor. 
-Context candidate resume details: Name: ${parsedResume.name}, Skills: ${parsedResume.skills?.join(', ')}, Experience text: ${parsedResume.rawText?.substring(0, 1500)}.
-Provide concise, highly actionable, friendly, and empowering career advice.`;
+        const skills = normalizeSkills(parsedResume.skills).join(', ');
+        const systemPrompt = `You are CareerAI, a career coach and resume advisor.
+Candidate details - Name: ${parsedResume.name || 'Candidate'}, Skills: ${skills}, Experience summary: ${parsedResume.rawText?.substring(0, 1500) || ''}.
+Provide concise, actionable, friendly, and empowering career advice.`;
 
         const formattedHistory = history.map(msg => ({
           role: msg.sender === 'user' ? 'user' : 'model',
@@ -401,26 +343,25 @@ Provide concise, highly actionable, friendly, and empowering career advice.`;
           });
           const result = await chat.sendMessage(userMessage);
           return result.response.text();
-        } else {
-          const openAiMsgs = [
-            { role: 'system', content: systemPrompt },
-            ...history.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text })),
-            { role: 'user', content: userMessage }
-          ];
-          const completion = await ai.client.chat.completions.create({
-            model: 'gpt-3.5-turbo',
-            messages: openAiMsgs
-          });
-          return completion.choices[0].message.content;
         }
+
+        const openAiMsgs = [
+          { role: 'system', content: systemPrompt },
+          ...history.map(m => ({ role: m.sender === 'user' ? 'user' : 'assistant', content: m.text })),
+          { role: 'user', content: userMessage }
+        ];
+        const completion = await ai.client.chat.completions.create({
+          model: 'gpt-3.5-turbo',
+          messages: openAiMsgs
+        });
+        return completion.choices[0].message.content;
       } catch (err) {
-        console.error('LLM Chat call failed, using Fallback assistant:', err.message);
+        console.error('AI chatWithCoach failed, using rule-based fallback:', err.message);
       }
     }
 
-    // Smart Conversational Assistant Fallback
     const msgLower = userMessage.toLowerCase();
-    const skills = (parsedResume.skills || []).join(', ');
+    const skills = normalizeSkills(parsedResume.skills).join(', ');
 
     if (msgLower.includes('interview') || msgLower.includes('question')) {
       return `Based on your profile emphasizing skills like **${skills.slice(0, 40)}**, here are 3 targeted technical interview questions to practice:
@@ -437,13 +378,13 @@ Provide concise, highly actionable, friendly, and empowering career advice.`;
     }
 
     if (msgLower.includes('ats') || msgLower.includes('score') || msgLower.includes('improve')) {
-      return `To instantly boost your resume ATS score:
+      return `To boost your resume ATS score:
 1. Ensure every bullet point starts with a strong action verb (e.g., *Engineered*, *Architected*, *Accelerated*).
 2. Add explicit metrics (e.g., *% improvement*, *server load reduction*, *$ value*).
 3. Align your skills section directly with target job descriptions!`;
     }
 
-    return `Great question! Looking at your resume profile (${parsedResume.name || 'Candidate'}), you have a solid foundation in **${skills.slice(0, 60) || 'software engineering'}**.
+    return `Looking at your resume profile (${parsedResume.name || 'Candidate'}), you have a solid foundation in **${skills.slice(0, 60) || 'software engineering'}**.
 
 How can I help you next? I can:
 • Generate mock technical interview questions tailored to your skills.
@@ -451,3 +392,4 @@ How can I help you next? I can:
 • Benchmark salary expectations for your role level.`;
   }
 }
+

@@ -1,9 +1,12 @@
-/**
- * Frontend API Service Module
- * Handles API calls to backend Express server
- */
-
 const API_BASE_URL = '/api/resume';
+
+async function handleResponse(res, fallbackMessage) {
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || fallbackMessage);
+  }
+  return res.json();
+}
 
 export const uploadResumeFile = async (file) => {
   const formData = new FormData();
@@ -13,11 +16,7 @@ export const uploadResumeFile = async (file) => {
     method: 'POST',
     body: formData
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Failed to parse resume file');
-  }
-  return await res.json();
+  return handleResponse(res, 'Failed to parse resume file');
 };
 
 export const uploadResumeText = async (text) => {
@@ -26,17 +25,12 @@ export const uploadResumeText = async (text) => {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text })
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Failed to process resume text');
-  }
-  return await res.json();
+  return handleResponse(res, 'Failed to process resume text');
 };
 
 export const fetchSampleData = async () => {
   const res = await fetch(`${API_BASE_URL}/samples`);
-  if (!res.ok) throw new Error('Failed to load sample resumes');
-  return await res.json();
+  return handleResponse(res, 'Failed to load sample resumes');
 };
 
 export const analyzeATS = async (parsedResume, apiKey = '') => {
@@ -48,11 +42,7 @@ export const analyzeATS = async (parsedResume, apiKey = '') => {
     },
     body: JSON.stringify({ parsedResume, apiKey })
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'ATS analysis failed');
-  }
-  return await res.json();
+  return handleResponse(res, 'ATS analysis failed');
 };
 
 export const matchJobDescription = async (parsedResume, jobDescription, apiKey = '') => {
@@ -64,11 +54,7 @@ export const matchJobDescription = async (parsedResume, jobDescription, apiKey =
     },
     body: JSON.stringify({ parsedResume, jobDescription, apiKey })
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Job matching failed');
-  }
-  return await res.json();
+  return handleResponse(res, 'Job matching failed');
 };
 
 export const summarizeAndRewrite = async (parsedResume, mode = 'summary', textToImprove = '', apiKey = '') => {
@@ -80,11 +66,7 @@ export const summarizeAndRewrite = async (parsedResume, mode = 'summary', textTo
     },
     body: JSON.stringify({ parsedResume, mode, textToImprove, apiKey })
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Summarization failed');
-  }
-  return await res.json();
+  return handleResponse(res, 'Summarization failed');
 };
 
 export const sendAIChat = async (parsedResume, history = [], message = '', apiKey = '') => {
@@ -96,9 +78,6 @@ export const sendAIChat = async (parsedResume, history = [], message = '', apiKe
     },
     body: JSON.stringify({ parsedResume, history, message, apiKey })
   });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || 'Chat request failed');
-  }
-  return await res.json();
+  return handleResponse(res, 'Chat request failed');
 };
+

@@ -6,15 +6,11 @@ import { SAMPLE_RESUMES, SAMPLE_JOB_DESCRIPTIONS } from '../data/sampleResumes.j
 
 const router = express.Router();
 
-// Memory storage for multer file uploads
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit
 });
 
-/**
- * Route: Upload & Parse Resume File (PDF, DOCX, TXT)
- */
 router.post('/upload-parse', upload.single('resume'), async (req, res) => {
   try {
     let rawText = '';
@@ -38,9 +34,6 @@ router.post('/upload-parse', upload.single('resume'), async (req, res) => {
   }
 });
 
-/**
- * Route: Load Sample Resume & Job Description for Instant Demo
- */
 router.get('/samples', (req, res) => {
   res.json({
     success: true,
@@ -49,9 +42,6 @@ router.get('/samples', (req, res) => {
   });
 });
 
-/**
- * Route: Analyze ATS Score & Resume Recommendations
- */
 router.post('/analyze-ats', async (req, res) => {
   try {
     const { parsedResume, apiKey } = req.body;
@@ -72,9 +62,6 @@ router.post('/analyze-ats', async (req, res) => {
   }
 });
 
-/**
- * Route: Match Resume against Job Description
- */
 router.post('/match-job', async (req, res) => {
   try {
     const { parsedResume, jobDescription, apiKey } = req.body;
@@ -95,9 +82,6 @@ router.post('/match-job', async (req, res) => {
   }
 });
 
-/**
- * Route: AI Summarizer & STAR Bullet Rewriter
- */
 router.post('/summarize-rewrite', async (req, res) => {
   try {
     const { parsedResume, mode, textToImprove, apiKey } = req.body;
@@ -118,20 +102,17 @@ router.post('/summarize-rewrite', async (req, res) => {
   }
 });
 
-/**
- * Route: AI Career Coach Chatbot Endpoint
- */
 router.post('/chat', async (req, res) => {
   try {
-    const { parsedResume, history, message, apiKey } = req.body;
-    if (!userMessage && !message) {
+    const { parsedResume, history, message, userMessage, apiKey } = req.body;
+    const activeMessage = message || userMessage;
+
+    if (!activeMessage || !activeMessage.trim()) {
       return res.status(400).json({ error: 'User message is required.' });
     }
 
-    const userMsg = message || req.body.userMessage;
     const userApiKey = apiKey || req.headers['x-api-key'];
-
-    const reply = await AIService.chatWithCoach(parsedResume || {}, history || [], userMsg, userApiKey);
+    const reply = await AIService.chatWithCoach(parsedResume || {}, history || [], activeMessage.trim(), userApiKey);
 
     res.json({
       success: true,
@@ -144,3 +125,4 @@ router.post('/chat', async (req, res) => {
 });
 
 export default router;
+

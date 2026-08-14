@@ -1,12 +1,12 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Bot, User, Send, Sparkles, RefreshCw, MessageSquare, Briefcase, DollarSign, HelpCircle } from 'lucide-react';
+import { Bot, User, Send, RefreshCw, Briefcase, DollarSign, HelpCircle } from 'lucide-react';
 import { sendAIChat } from '../services/api';
 
 export default function AIChatbot({ parsedResume, apiKey }) {
   const [messages, setMessages] = useState([
     {
       sender: 'ai',
-      text: `Hello ${parsedResume?.name || 'there'}! 👋 I am **CareerAI**, your personal AI Career Coach. 
+      text: `Hello ${parsedResume?.name || 'there'}! 👋 I am **CareerAI**, your career coach. 
 
 I've analyzed your background in **${(parsedResume?.skills || []).slice(0, 4).join(', ') || 'Software Engineering'}**. 
 
@@ -52,13 +52,13 @@ Ask me anything about interview preparation, salary benchmarks, resume improveme
       {/* Title */}
       <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
         <span className="badge badge-indigo" style={{ marginBottom: '0.5rem' }}>
-          <Bot size={14} /> Interactive AI Career Assistant
+          <Bot size={14} /> AI Career Assistant
         </span>
         <h2 style={{ fontSize: '2.2rem', fontWeight: 800 }}>
           AI Career Coach & <span className="gradient-text">Interview Prep</span>
         </h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.95rem' }}>
-          Get instant, tailored advice based on your parsed CV content and skills.
+          Get advice tailored to your parsed resume content and skills.
         </p>
       </div>
 
@@ -76,7 +76,7 @@ Ask me anything about interview preparation, salary benchmarks, resume improveme
                 CareerAI Coach <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#10b981' }}></span>
               </div>
               <div style={{ fontSize: '0.75rem', color: 'var(--text-dim)' }}>
-                Context Active: {parsedResume?.name || 'Resume Profile'}
+                Context: {parsedResume?.name || 'Resume Profile'}
               </div>
             </div>
           </div>
@@ -191,3 +191,4 @@ Ask me anything about interview preparation, salary benchmarks, resume improveme
     </div>
   );
 }
+

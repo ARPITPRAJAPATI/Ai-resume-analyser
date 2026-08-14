@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Sparkles, Copy, Check, ArrowRight, Zap, RefreshCw, Wand2 } from 'lucide-react';
+import { Sparkles, Copy, Check, Zap, Wand2 } from 'lucide-react';
 import { summarizeAndRewrite } from '../services/api';
 
 export default function TextSummarizer({ parsedResume, apiKey }) {
-  const [activeTab, setActiveTab] = useState('summary'); // 'summary' | 'bullet'
+  const [activeTab, setActiveTab] = useState('summary');
   const [summaries, setSummaries] = useState(null);
   const [bulletInput, setBulletInput] = useState('Worked on backend server APIs and reduced database query response times.');
   const [improvedBullet, setImprovedBullet] = useState(null);
@@ -159,19 +159,10 @@ export default function TextSummarizer({ parsedResume, apiKey }) {
               </label>
               <textarea
                 rows={4}
+                className="textarea-input"
                 value={bulletInput}
                 onChange={(e) => setBulletInput(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '1rem',
-                  borderRadius: '14px',
-                  border: '1px solid var(--border-color)',
-                  background: 'rgba(0, 0, 0, 0.3)',
-                  color: 'var(--text-main)',
-                  fontSize: '0.95rem',
-                  outline: 'none',
-                  marginBottom: '1rem'
-                }}
+                style={{ marginBottom: '1rem' }}
               />
               <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
                 <button type="submit" className="btn-primary" disabled={loading}>
@@ -218,7 +209,7 @@ export default function TextSummarizer({ parsedResume, apiKey }) {
                     {improvedBullet.actionVerbsUsed ? improvedBullet.actionVerbsUsed.join(', ') : 'Spearheaded, Engineered'}
                   </div>
                 </div>
-                <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: '129px', borderRadius: '12px' }}>
+                <div style={{ background: 'rgba(255,255,255,0.03)', padding: '1rem', borderRadius: '12px' }}>
                   <strong style={{ color: '#6ee7b7' }}>Metrics Added:</strong>
                   <div style={{ color: 'var(--text-muted)', marginTop: '0.3rem' }}>
                     {improvedBullet.metricsAdded || 'Quantifiable % / latency metric'}
@@ -235,3 +226,4 @@ export default function TextSummarizer({ parsedResume, apiKey }) {
     </div>
   );
 }
+

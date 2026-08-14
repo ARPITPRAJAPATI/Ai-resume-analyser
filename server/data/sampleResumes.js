@@ -1,7 +1,3 @@
-/**
- * Sample Resumes & Target Job Descriptions for Demo & Immediate Testing
- */
-
 export const SAMPLE_RESUMES = {
   fullstack: {
     id: 'fullstack',

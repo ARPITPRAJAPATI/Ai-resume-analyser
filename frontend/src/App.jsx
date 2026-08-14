@@ -8,16 +8,26 @@ import AIChatbot from './components/AIChatbot';
 import APIModal from './components/APIModal';
 import { fetchSampleData } from './services/api';
 
+function EmptyResumeState({ message, onUploadClick }) {
+  return (
+    <div className="empty-state">
+      <p className="empty-state-text">{message}</p>
+      <button className="btn-primary" onClick={onUploadClick}>
+        Upload or Select Sample Resume
+      </button>
+    </div>
+  );
+}
+
 export default function App() {
-  const [activeTab, setActiveTab] = useState('upload'); // 'upload' | 'ats' | 'matcher' | 'summarizer' | 'chat'
+  const [activeTab, setActiveTab] = useState('upload');
   const [parsedResume, setParsedResume] = useState(null);
   const [currentResumeName, setCurrentResumeName] = useState(null);
   const [sampleData, setSampleData] = useState(null);
-  const [apiKey, setApiKey] = useState(localStorage.getItem('ai_resume_api_key') || '');
+  const [apiKey, setApiKey] = useState(() => localStorage.getItem('ai_resume_api_key') || '');
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
 
   useEffect(() => {
-    // Fetch preloaded samples for demo mode
     fetchSampleData()
       .then((res) => setSampleData(res))
       .catch((err) => console.log('Sample data fetch fallback:', err));
@@ -26,11 +36,11 @@ export default function App() {
   const handleParsedSuccess = (data, fileName) => {
     setParsedResume(data);
     setCurrentResumeName(fileName || data.name || 'Parsed Resume');
-    setActiveTab('ats'); // Automatically transition to ATS audit tab on successful parse!
+    setActiveTab('ats');
   };
 
   const handleLoadSample = (sampleKey) => {
-    if (sampleData && sampleData.resumes && sampleData.resumes[sampleKey]) {
+    if (sampleData?.resumes?.[sampleKey]) {
       const sample = sampleData.resumes[sampleKey];
       setParsedResume(sample);
       setCurrentResumeName(`${sample.name} (${sample.title})`);
@@ -50,9 +60,7 @@ export default function App() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      
-      {/* Navigation Bar */}
+    <div className="app-shell">
       <Navbar
         activeTab={activeTab}
         setActiveTab={setActiveTab}
@@ -62,8 +70,7 @@ export default function App() {
         onResetResume={handleResetResume}
       />
 
-      {/* Main Content View Switcher */}
-      <main style={{ flex: 1, paddingBottom: '4rem' }}>
+      <main className="app-main">
         {activeTab === 'upload' && (
           <FileUpload
             onParsedSuccess={handleParsedSuccess}
@@ -80,10 +87,10 @@ export default function App() {
               onNavigateTab={setActiveTab}
             />
           ) : (
-            <div style={{ textAlign: 'center', margin: '5rem auto' }}>
-              <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>No active resume uploaded yet.</p>
-              <button className="btn-primary" onClick={() => setActiveTab('upload')}>Upload or Select Sample Resume</button>
-            </div>
+            <EmptyResumeState
+              message="No active resume uploaded yet."
+              onUploadClick={() => setActiveTab('upload')}
+            />
           )
         )}
 
@@ -94,10 +101,10 @@ export default function App() {
               apiKey={apiKey}
             />
           ) : (
-            <div style={{ textAlign: 'center', margin: '5rem auto' }}>
-              <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>Please upload a resume first to run job description matching.</p>
-              <button className="btn-primary" onClick={() => setActiveTab('upload')}>Upload or Select Sample Resume</button>
-            </div>
+            <EmptyResumeState
+              message="Please upload a resume first to run job description matching."
+              onUploadClick={() => setActiveTab('upload')}
+            />
           )
         )}
 
@@ -108,10 +115,10 @@ export default function App() {
               apiKey={apiKey}
             />
           ) : (
-            <div style={{ textAlign: 'center', margin: '5rem auto' }}>
-              <p style={{ color: 'var(--text-muted)', marginBottom: '1rem' }}>Please upload a resume first to use the AI Text Optimizer.</p>
-              <button className="btn-primary" onClick={() => setActiveTab('upload')}>Upload or Select Sample Resume</button>
-            </div>
+            <EmptyResumeState
+              message="Please upload a resume first to use the text optimizer."
+              onUploadClick={() => setActiveTab('upload')}
+            />
           )
         )}
 
@@ -123,7 +130,6 @@ export default function App() {
         )}
       </main>
 
-      {/* Settings Modal */}
       <APIModal
         isOpen={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
@@ -131,11 +137,10 @@ export default function App() {
         onSaveKey={handleSaveApiKey}
       />
 
-      {/* Footer */}
-      <footer style={{ borderTop: '1px solid var(--border-color)', padding: '1.5rem 0', textAlign: 'center', fontSize: '0.85rem', color: 'var(--text-dim)' }}>
-        AI-Powered Resume Analyser & Career Assistant • Built with React, Node.js & Gemini/OpenAI Integrations
+      <footer className="app-footer">
+        AI Resume Analyser & Career Assistant
       </footer>
-
     </div>
   );
 }
+

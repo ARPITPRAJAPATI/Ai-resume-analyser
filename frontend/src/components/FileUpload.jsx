@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { UploadCloud, FileText, Sparkles, CheckCircle2, ArrowRight, Zap, AlertCircle } from 'lucide-react';
+import { UploadCloud, FileText, Sparkles, ArrowRight, Zap, AlertCircle } from 'lucide-react';
 import { uploadResumeFile, uploadResumeText } from '../services/api';
 
 export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }) {
-  const [activeInputMode, setActiveInputMode] = useState('upload'); // 'upload' | 'text'
+  const [activeInputMode, setActiveInputMode] = useState('upload');
   const [rawText, setRawText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
@@ -47,14 +47,14 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
       {/* Hero Section Banner */}
       <div style={{ textAlign: 'center', marginBottom: '3rem' }}>
         <div className="badge badge-indigo" style={{ marginBottom: '1rem', padding: '0.4rem 1rem' }}>
-          <Sparkles size={14} /> Production-Grade AI Resume Evaluation & Job Matcher
+          <Sparkles size={14} /> AI Resume Evaluation & Job Matcher
         </div>
         <h1 style={{ fontSize: '2.8rem', fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.2, marginBottom: '1rem' }}>
-          Supercharge Your Resume with <br />
-          <span className="gradient-text">Real-World AI & ATS Intelligence</span>
+          Analyze Your Resume with <br />
+          <span className="gradient-text">AI & ATS Intelligence</span>
         </h1>
         <p style={{ color: 'var(--text-muted)', fontSize: '1.1rem', maxWidth: '680px', margin: '0 auto', lineHeight: 1.6 }}>
-          Upload your CV to perform deep ATS formatting audit, skill-gap analysis against target job postings, STAR bullet rewriting, and interactive AI career coaching.
+          Upload your CV to perform ATS formatting audits, skill-gap analysis against target job postings, STAR bullet rewriting, and career coaching.
         </p>
       </div>
 
@@ -78,7 +78,7 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
         </div>
 
         {error && (
-          <div style={{ background: 'rgba(244, 63, 94, 0.12)', border: '1px solid rgba(244, 63, 94, 0.3)', padding: '1rem', borderRadius: '14px', color: '#fda4af', marginBottom: '1.5rem', display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          <div className="error-banner">
             <AlertCircle size={20} />
             <span>{error}</span>
           </div>
@@ -87,6 +87,7 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
         {/* Upload Mode */}
         {activeInputMode === 'upload' && (
           <div
+            className={`dropzone ${dragOver ? 'active' : ''}`}
             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
             onDrop={(e) => {
@@ -96,15 +97,6 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
                 handleFileChange(e.dataTransfer.files[0]);
               }
             }}
-            style={{
-              border: `2px dashed ${dragOver ? 'var(--primary-light)' : 'var(--border-color)'}`,
-              borderRadius: '20px',
-              padding: '4rem 2rem',
-              textAlign: 'center',
-              background: dragOver ? 'rgba(99, 102, 241, 0.08)' : 'rgba(0, 0, 0, 0.2)',
-              cursor: 'pointer',
-              transition: 'all 0.3s ease'
-            }}
             onClick={() => document.getElementById('file-input').click()}
           >
             <input
@@ -112,21 +104,10 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
               type="file"
               accept=".pdf,.docx,.doc,.txt"
               style={{ display: 'none' }}
-              onChange={(e) => e.target.files && handleFileChange(e.target.files[0])}
+              onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])}
             />
 
-            <div style={{
-              width: '70px',
-              height: '70px',
-              borderRadius: '20px',
-              background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              margin: '0 auto 1.5rem',
-              color: '#818cf8',
-              boxShadow: 'var(--shadow-glow)'
-            }}>
+            <div className="upload-icon-box">
               <UploadCloud size={36} />
             </div>
 
@@ -148,22 +129,10 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
           <form onSubmit={handleTextSubmit}>
             <textarea
               rows={12}
+              className="textarea-input"
               placeholder="Paste your complete resume text here (Contact info, Summary, Work Experience, Skills, Education)..."
               value={rawText}
               onChange={(e) => setRawText(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '1.2rem',
-                borderRadius: '16px',
-                border: '1px solid var(--border-color)',
-                background: 'rgba(0, 0, 0, 0.3)',
-                color: 'var(--text-main)',
-                fontSize: '0.95rem',
-                fontFamily: 'var(--font-sans)',
-                outline: 'none',
-                resize: 'vertical',
-                marginBottom: '1.5rem'
-              }}
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
               <button type="submit" className="btn-primary" disabled={loading}>
@@ -180,7 +149,7 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '1.5rem' }}>
           <Zap size={18} color="#f59e0b" />
           <h3 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-main)' }}>
-            Instant Demo Mode — Try Pre-loaded Profiles in 1 Click
+            Sample Profiles — Test with Sample Resumes
           </h3>
         </div>
 
@@ -240,3 +209,4 @@ export default function FileUpload({ onParsedSuccess, sampleData, onLoadSample }
     </div>
   );
 }
+
